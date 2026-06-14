@@ -7,6 +7,7 @@ import * as z from 'zod';
 import toast from 'react-hot-toast';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
+import { api } from '../../utils/api';
 
 const contactSchema = z.object({
   name: z.string().min(2, 'Name is required'),
@@ -54,13 +55,12 @@ const Contact: React.FC = () => {
 
   const onSubmit = async (data: ContactFormData) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      console.log('Form data:', data);
+      await api.contact.submit(data);
       toast.success("Message sent successfully! We'll get back to you soon.");
       reset();
-    } catch (err) {
-      toast.error("Failed to send message. Please try again later.");
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err.message || "Failed to send message. Please try again later.");
     }
   };
 

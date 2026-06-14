@@ -6,7 +6,6 @@ import {
   LayoutDashboard, 
   Calendar, 
   CarFront, 
-  PlusCircle, 
   Heart, 
   MessageSquare, 
   Settings,
@@ -32,17 +31,17 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ isAdmin = false }) =>
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, exact: true },
     { name: 'My Bookings', href: '/dashboard/bookings', icon: Calendar },
     { name: 'My Listings', href: '/dashboard/listings', icon: CarFront },
-    { name: 'Add Listing', href: '/dashboard/listings/new', icon: PlusCircle },
     { name: 'Wishlist', href: '/dashboard/wishlist', icon: Heart },
     { name: 'Messages', href: '/dashboard/messages', icon: MessageSquare },
     { name: 'Profile', href: '/dashboard/profile', icon: Settings },
   ];
 
   const adminLinks = [
-    { name: 'Overview', href: '/admin', icon: LayoutDashboard, exact: true },
+    { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
     { name: 'Manage Users', href: '/admin/users', icon: Users },
     { name: 'Manage Listings', href: '/admin/listings', icon: CarFront },
-    { name: 'Manage Bookings', href: '/admin/bookings', icon: FileText },
+    { name: 'Manage Bookings', href: '/admin/bookings', icon: Calendar },
+    { name: 'Contact Messages', href: '/admin/contacts', icon: MessageSquare },
   ];
 
   const links = isAdmin ? adminLinks : userLinks;

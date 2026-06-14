@@ -20,8 +20,12 @@ const Login: React.FC = () => {
     setIsLoading(true);
 
     try {
-      await login(email);
-      navigate('/dashboard');
+      const loggedInUser = await login(email, password);
+      if (loggedInUser && loggedInUser.role === 'admin') {
+        navigate('/admin');
+      } else {
+        navigate('/dashboard');
+      }
     } catch (err) {
       setError('Invalid email or password. Hint: try admin@rideshare.com or john@example.com');
     } finally {

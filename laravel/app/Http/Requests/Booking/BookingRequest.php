@@ -15,7 +15,7 @@ class BookingRequest extends FormRequest
     {
         return [
             'vehicle_id' => 'required|exists:vehicles,id',
-            'start_date' => 'required|date|after:today',
+            'start_date' => 'required|date|after_or_equal:today',
             'end_date' => 'required|date|after:start_date',
             'notes' => 'nullable|string',
         ];

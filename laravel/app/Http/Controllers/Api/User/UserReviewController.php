@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Review\ReviewRequest;
 use App\Http\Resources\ReviewResource;
 use App\Models\Booking;
+use App\Models\Review;
 use Illuminate\Http\Request;
 
 class UserReviewController extends Controller

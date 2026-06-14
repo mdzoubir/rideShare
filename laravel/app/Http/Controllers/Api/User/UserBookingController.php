@@ -65,6 +65,8 @@ class UserBookingController extends Controller
             'notes' => $request->notes,
         ]);
 
+        $booking->load(['vehicle.images', 'owner', 'renter']);
+
         return response()->json([
             'success' => true,
             'message' => 'Booking request sent successfully',

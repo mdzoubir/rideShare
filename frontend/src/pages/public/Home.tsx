@@ -1,27 +1,43 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, Car, Calendar, MapPin, Shield, Zap } from 'lucide-react';
 import Button from '../../components/common/Button';
 import VehicleCard from '../../components/vehicle/VehicleCard';
-import { useData } from '../../context/DataContext';
+import { api } from '../../utils/api';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
-  const { vehicles } = useData();
-  
-  const featuredVehicles = vehicles
-    .filter(v => v.status === 'active')
-    .sort((a, b) => b.rating - a.rating)
-    .slice(0, 3);
+  const [featuredVehicles, setFeaturedVehicles] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    const fetchFeatured = async () => {
+      setLoading(true);
+      try {
+        const data = await api.vehicles.getAll({ sort_by: 'rating', per_page: 3 });
+        setFeaturedVehicles(data);
+      } catch (e) {
+        console.error('Failed to fetch featured vehicles:', e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchFeatured();
+  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate('/browse');
+    if (searchQuery.trim()) {
+      navigate(`/browse?search=${encodeURIComponent(searchQuery.trim())}`);
+    } else {
+      navigate('/browse');
+    }
   };
 
   return (
     <div className="flex flex-col min-h-screen">
-      {/* Hero Section */}
+      {/* ... Hero Section unchanged ... */}
       <section className="relative bg-slate-900 text-white overflow-hidden">
         <div className="absolute inset-0 z-0">
           <img 
@@ -42,7 +58,6 @@ const Home: React.FC = () => {
               Book the vehicle you want, wherever you want it, from local hosts.
             </p>
             
-            {/* Search Widget */}
             <div className="bg-white p-4 rounded-xl shadow-2xl">
               <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4">
                 <div className="flex-1 flex items-center bg-slate-50 border border-slate-200 rounded-lg px-4 py-2">
@@ -50,6 +65,8 @@ const Home: React.FC = () => {
                   <input 
                     type="text" 
                     placeholder="Where to?" 
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
                     className="bg-transparent border-none focus:ring-0 w-full text-slate-900 outline-none placeholder-slate-500"
                   />
                 </div>
@@ -85,9 +102,15 @@ const Home: React.FC = () => {
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {featuredVehicles.map(vehicle => (
-              <VehicleCard key={vehicle.id} vehicle={vehicle} />
-            ))}
+            {loading ? (
+              [1, 2, 3].map(i => (
+                <div key={i} className="bg-white rounded-xl h-80 animate-pulse border border-slate-200"></div>
+              ))
+            ) : (
+              featuredVehicles.map(vehicle => (
+                <VehicleCard key={vehicle.id} vehicle={vehicle} />
+              ))
+            )}
           </div>
           
           <div className="mt-8 text-center md:hidden">
@@ -98,7 +121,7 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* How it Works */}
+      {/* ... Rest of components ... */}
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-bold text-slate-900 mb-16">How RideShare Works</h2>

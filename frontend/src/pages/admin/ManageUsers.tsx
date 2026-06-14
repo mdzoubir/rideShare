@@ -1,15 +1,38 @@
-import React, { useState } from 'react';
-import { mockUsers, type User } from '../../data/mockData';
+import React, { useState, useEffect } from 'react';
+import { api, type User } from '../../utils/api';
 import DataTable from '../../components/common/DataTable';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 
 const ManageUsers: React.FC = () => {
-  const [users, setUsers] = useState<User[]>(mockUsers);
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleDelete = (id: string) => {
+  const fetchUsers = async () => {
+    setLoading(true);
+    try {
+      const data = await api.admin.users.getAll();
+      setUsers(data);
+    } catch (e) {
+      console.error('Failed to load users:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const handleDelete = async (id: string) => {
     if (confirm('Are you sure you want to delete this user?')) {
-      setUsers(users.filter(u => u.id !== id));
+      try {
+        await api.admin.users.delete(id);
+        setUsers(users.filter(u => u.id !== id));
+      } catch (e) {
+        console.error('Failed to delete user:', e);
+        alert('Could not delete user. Make sure they have no active bookings/listings.');
+      }
     }
   };
 
@@ -49,7 +72,6 @@ const ManageUsers: React.FC = () => {
 
   const renderActions = (user: User) => (
     <div className="flex justify-end gap-2">
-      <Button variant="outline" size="sm">Edit</Button>
       <Button 
         variant="outline" 
         size="sm" 
@@ -66,18 +88,24 @@ const ManageUsers: React.FC = () => {
     <div>
       <div className="mb-6 flex justify-between items-center">
         <h1 className="text-2xl font-bold text-slate-900">Manage Users</h1>
-        <Button>Add User</Button>
       </div>
       
-      <DataTable 
-        data={users}
-        columns={columns}
-        searchPlaceholder="Search users by name or email..."
-        searchKeys={['name', 'email']}
-        actions={renderActions}
-      />
+      {loading ? (
+        <div className="flex justify-center items-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        </div>
+      ) : (
+        <DataTable 
+          data={users}
+          columns={columns}
+          searchPlaceholder="Search users by name or email..."
+          searchKeys={['name', 'email']}
+          actions={renderActions}
+        />
+      )}
     </div>
   );
 };
 
 export default ManageUsers;
+

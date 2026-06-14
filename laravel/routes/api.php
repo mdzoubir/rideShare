@@ -27,6 +27,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/vehicles/search', [PublicVehicleController::class, 'index']); // Same controller method handles search/filters
     Route::get('/vehicles/{id}', [PublicVehicleController::class, 'show']);
     Route::get('/reviews/{vehicleId}', [PublicReviewController::class, 'index']);
+    Route::post('/contact', [\App\Http\Controllers\Api\Public\ContactController::class, 'store']);
 
     // Authenticated routes
     Route::middleware('auth:sanctum')->group(function () {
@@ -94,6 +95,11 @@ Route::prefix('v1')->group(function () {
             // Bookings
             Route::get('/bookings', [AdminBookingController::class, 'index']);
             Route::get('/bookings/{booking}', [AdminBookingController::class, 'show']);
+
+            // Contacts
+            Route::get('/contacts', [\App\Http\Controllers\Api\Admin\AdminContactController::class, 'index']);
+            Route::patch('/contacts/{message}/read', [\App\Http\Controllers\Api\Admin\AdminContactController::class, 'markAsRead']);
+            Route::delete('/contacts/{message}', [\App\Http\Controllers\Api\Admin\AdminContactController::class, 'destroy']);
 
             // Stats
             Route::get('/stats', [AdminStatsController::class, 'index']);

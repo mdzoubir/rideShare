@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
+import toast from 'react-hot-toast';
 
 const listingSchema = z.object({
   type: z.enum(['car', 'motorcycle']),
@@ -43,7 +44,12 @@ const AddEditListing: React.FC = () => {
     resolver: zodResolver(listingSchema) as any,
     defaultValues: existingVehicle ? {
       ...existingVehicle,
-      image: existingVehicle.images[0]
+      image: existingVehicle.images[0],
+      // Map back from lowercase to original select values if needed, 
+      // but zod/react-hook-form might handle it if they match.
+      transmission: existingVehicle.transmission === 'automatic' ? 'Automatic' : 'Manual',
+      fuelType: existingVehicle.fuelType === 'petrol' ? 'Gasoline' : 
+                existingVehicle.fuelType.charAt(0).toUpperCase() + existingVehicle.fuelType.slice(1)
     } : {
       type: 'car',
       transmission: 'Automatic',
@@ -54,29 +60,25 @@ const AddEditListing: React.FC = () => {
 
   const onSubmit = async (data: any) => {
     if (!user) return;
-    
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 800));
 
     const vehicleData = {
       ...data,
-      images: [data.image],
-      ownerId: user.id,
-      features: ['Air Conditioning', 'Bluetooth'], // Mocked features
-      status: isEditing ? existingVehicle!.status : 'pending',
-      rating: isEditing ? existingVehicle!.rating : 0,
+      features: isEditing ? existingVehicle!.features : ['Air Conditioning', 'Bluetooth'], // Mocked features
     };
 
-    if (isEditing && id) {
-      updateVehicle(id, vehicleData);
-    } else {
-      addVehicle({
-        ...vehicleData,
-        id: `v${Date.now()}`
-      } as any);
+    try {
+      if (isEditing && id) {
+        await updateVehicle(id, vehicleData);
+        toast.success('Listing updated successfully!');
+      } else {
+        await addVehicle(vehicleData);
+        toast.success('Listing created successfully!');
+      }
+      navigate('/dashboard/listings');
+    } catch (e: any) {
+      console.error('Failed to save listing:', e);
+      toast.error(e.message || 'Failed to save listing.');
     }
-
-    navigate('/dashboard/listings');
   };
 
   return (

@@ -2,19 +2,62 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
+import toast from 'react-hot-toast';
 
 const Profile: React.FC = () => {
-  const { user } = useAuth();
-  const [isSaving, setIsSaving] = useState(false);
+  const { user, updateProfile, changePassword } = useAuth();
+  
+  // Profile Form States
+  const [name, setName] = useState(user?.name || '');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+
+  // Password Form States
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isSavingPassword, setIsSavingPassword] = useState(false);
 
   if (!user) return null;
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 800));
-    setIsSaving(false);
-    alert('Profile updated successfully!');
+    setIsSavingProfile(true);
+    try {
+      await updateProfile({ name, phone });
+      toast.success('Profile updated successfully!');
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err.message || 'Failed to update profile.');
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
+
+  const handleSavePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      toast.error('New passwords do not match.');
+      return;
+    }
+
+    setIsSavingPassword(true);
+    try {
+      await changePassword({
+        current_password: currentPassword,
+        password: newPassword,
+        password_confirmation: confirmPassword
+      });
+      toast.success('Password changed successfully!');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err.message || 'Failed to change password. Double check your current password.');
+    } finally {
+      setIsSavingPassword(false);
+    }
   };
 
   return (
@@ -26,9 +69,6 @@ const Profile: React.FC = () => {
           <div className="flex items-center gap-6 mb-8 pb-8 border-b border-slate-100">
             <div className="relative">
               <img src={user.avatar} alt={user.name} className="h-24 w-24 rounded-full object-cover border-4 border-white shadow-md" />
-              <button className="absolute bottom-0 right-0 bg-white rounded-full p-1.5 shadow border border-slate-200 hover:bg-slate-50">
-                <svg className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
-              </button>
             </div>
             <div>
               <h2 className="text-xl font-bold text-slate-900">{user.name}</h2>
@@ -36,16 +76,32 @@ const Profile: React.FC = () => {
             </div>
           </div>
 
-          <form onSubmit={handleSave} className="space-y-6">
+          <form onSubmit={handleSaveProfile} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Input label="Full Name" defaultValue={user.name} />
-              <Input label="Email Address" type="email" defaultValue={user.email} />
-              <Input label="Phone Number" type="tel" placeholder="+1 (555) 000-0000" />
-              <Input label="Location" placeholder="San Francisco, CA" />
+              <Input 
+                label="Full Name" 
+                value={name} 
+                onChange={(e) => setName(e.target.value)} 
+                required
+              />
+              <Input 
+                label="Email Address" 
+                type="email" 
+                value={user.email} 
+                disabled 
+                helperText="Email address cannot be changed."
+              />
+              <Input 
+                label="Phone Number" 
+                type="tel" 
+                value={phone} 
+                onChange={(e) => setPhone(e.target.value)} 
+                placeholder="+1 (555) 000-0000" 
+              />
             </div>
 
             <div className="pt-4 flex justify-end">
-              <Button type="submit" isLoading={isSaving}>Save Changes</Button>
+              <Button type="submit" isLoading={isSavingProfile}>Save Changes</Button>
             </div>
           </form>
         </div>
@@ -54,14 +110,33 @@ const Profile: React.FC = () => {
       <div className="bg-white shadow-sm rounded-xl border border-slate-200 overflow-hidden">
         <div className="p-6 md:p-8">
           <h2 className="text-lg font-bold text-slate-900 mb-4">Change Password</h2>
-          <form className="space-y-6">
-            <Input label="Current Password" type="password" />
+          <form onSubmit={handleSavePassword} className="space-y-6">
+            <Input 
+              label="Current Password" 
+              type="password" 
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+            />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Input label="New Password" type="password" />
-              <Input label="Confirm New Password" type="password" />
+              <Input 
+                label="New Password" 
+                type="password" 
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                helperText="Must be at least 8 characters."
+              />
+              <Input 
+                label="Confirm New Password" 
+                type="password" 
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
             </div>
             <div className="pt-4 flex justify-end">
-              <Button type="button" variant="outline">Update Password</Button>
+              <Button type="submit" isLoading={isSavingPassword}>Update Password</Button>
             </div>
           </form>
         </div>
@@ -71,3 +146,4 @@ const Profile: React.FC = () => {
 };
 
 export default Profile;
+

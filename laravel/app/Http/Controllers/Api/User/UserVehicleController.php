@@ -15,7 +15,12 @@ class UserVehicleController extends Controller
 {
     public function index(Request $request)
     {
-        $vehicles = $request->user()->vehicles()->with('images')->latest()->get();
+        $vehicles = $request->user()->vehicles()
+            ->with(['images' => function($q) {
+                $q->where('is_primary', true)->orWhereRaw('id IN (SELECT MIN(id) FROM vehicle_images GROUP BY vehicle_id)');
+            }])
+            ->latest()
+            ->get();
         return response()->json([
             'success' => true,
             'data' => VehicleResource::collection($vehicles)
@@ -32,10 +37,17 @@ class UserVehicleController extends Controller
             }
         }
 
+        if ($request->has('image_url')) {
+            $vehicle->images()->create([
+                'path' => $request->image_url,
+                'is_primary' => true,
+            ]);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Vehicle listed successfully',
-            'data' => new VehicleResource($vehicle->load('features'))
+            'data' => new VehicleResource($vehicle->load(['features', 'images']))
         ], 201);
     }
 
@@ -52,10 +64,19 @@ class UserVehicleController extends Controller
             }
         }
 
+        if ($request->has('image_url')) {
+            // Update or create primary image
+            $vehicle->images()->where('is_primary', true)->delete();
+            $vehicle->images()->create([
+                'path' => $request->image_url,
+                'is_primary' => true,
+            ]);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Vehicle updated successfully',
-            'data' => new VehicleResource($vehicle->load('features'))
+            'data' => new VehicleResource($vehicle->load(['features', 'images']))
         ]);
     }
 

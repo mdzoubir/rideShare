@@ -6,9 +6,10 @@ import Badge from '../common/Badge';
 
 interface VehicleCardProps {
   vehicle: Vehicle;
+  action?: React.ReactNode;
 }
 
-const VehicleCard: React.FC<VehicleCardProps> = ({ vehicle }) => {
+const VehicleCard: React.FC<VehicleCardProps> = ({ vehicle, action }) => {
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow duration-300 flex flex-col h-full group">
       <Link to={`/vehicle/${vehicle.id}`} className="relative h-48 overflow-hidden block">
@@ -64,6 +65,12 @@ const VehicleCard: React.FC<VehicleCardProps> = ({ vehicle }) => {
             <span className="text-xs font-medium text-slate-700">{vehicle.fuelType || 'Gas'}</span>
           </div>
         </div>
+        
+        {action && (
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            {action}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -11,7 +11,9 @@ class AdminVehicleController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Vehicle::with(['user', 'images']);
+        $query = Vehicle::with(['user', 'images' => function($q) {
+            $q->where('is_primary', true)->orWhereRaw('id IN (SELECT MIN(id) FROM vehicle_images GROUP BY vehicle_id)');
+        }]);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);

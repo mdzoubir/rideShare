@@ -1,22 +1,47 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { Link } from 'react-router-dom';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import { CarFront, Edit, Trash2, PlusCircle } from 'lucide-react';
+import { api, type Vehicle } from '../../utils/api';
+import toast from 'react-hot-toast';
 
 const MyListings: React.FC = () => {
   const { user } = useAuth();
-  const { vehicles, deleteVehicle } = useData();
+  const { deleteVehicle } = useData();
+  const [myListings, setMyListings] = useState<Vehicle[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchUserListings = async () => {
+      if (!user) return;
+      setLoading(true);
+      try {
+        const data = await api.vehicles.userListings();
+        setMyListings(data);
+      } catch (e) {
+        console.error('Failed to fetch user listings:', e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchUserListings();
+  }, [user]);
 
   if (!user) return null;
 
-  const myListings = vehicles.filter(v => v.ownerId === user.id);
-
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (confirm('Are you sure you want to delete this listing? This action cannot be undone.')) {
-      deleteVehicle(id);
+      try {
+        await deleteVehicle(id);
+        setMyListings(prev => prev.filter(v => v.id !== id));
+        toast.success('Listing deleted successfully');
+      } catch (e) {
+        console.error('Failed to delete listing:', e);
+        toast.error('Failed to delete listing');
+      }
     }
   };
 
@@ -31,7 +56,11 @@ const MyListings: React.FC = () => {
         </Link>
       </div>
 
-      {myListings.length === 0 ? (
+      {loading ? (
+        <div className="flex justify-center items-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
+        </div>
+      ) : myListings.length === 0 ? (
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center">
           <CarFront className="h-12 w-12 text-slate-300 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-slate-900 mb-2">No listings yet</h3>
@@ -62,15 +91,20 @@ const MyListings: React.FC = () => {
                           vehicle.status === 'active' ? 'success' : 
                           vehicle.status === 'pending' ? 'warning' : 'danger'
                         } className="capitalize">
-                          {vehicle.status}
+                          {vehicle.status === 'pending' ? 'Pending Approval' : vehicle.status}
                         </Badge>
                       </div>
                       
                       <div className="text-sm text-slate-500 mb-1">
                         ${vehicle.pricePerDay} / day
                       </div>
-                      <div className="text-sm text-slate-500">
-                        {vehicle.location}
+                      <div className="text-sm text-slate-500 flex items-center gap-2">
+                        <span>{vehicle.location}</span>
+                        {vehicle.status === 'pending' && (
+                          <span className="text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-100 flex items-center">
+                            Awaiting admin validation
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>

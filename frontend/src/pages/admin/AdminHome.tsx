@@ -1,44 +1,130 @@
-import React from 'react';
-import { useData } from '../../context/DataContext';
+import React, { useState, useEffect } from 'react';
+import { api } from '../../utils/api';
 import { Users, CarFront, CalendarCheck, DollarSign } from 'lucide-react';
 import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  PieChart, Pie, Cell 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, Legend
 } from 'recharts';
 
+interface AdminStats {
+  total_users: number;
+  total_vehicles: number;
+  pending_listings: number;
+  total_bookings: number;
+  active_bookings: number;
+  total_revenue: number;
+}
+
+interface RevenueOverTime {
+  revenue: number;
+  month: string;
+}
+
+interface VehiclesByType {
+  type: string;
+  count: number;
+}
+
 const AdminHome: React.FC = () => {
-  const { vehicles, bookings } = useData();
-  const mockUsersCount = 150; // Mock total users
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [revenueData, setRevenueData] = useState<any[]>([]);
+  const [categoryData, setCategoryData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const totalRevenue = bookings.reduce((sum, b) => sum + b.totalPrice, 0);
-  const activeBookings = bookings.filter(b => b.status === 'active' || b.status === 'upcoming').length;
+  const formatMonthName = (monthStr: string) => {
+    try {
+      const [year, month] = monthStr.split('-');
+      const date = new Date(Number(year), Number(month) - 1);
+      return date.toLocaleString('default', { month: 'short' });
+    } catch (e) {
+      return monthStr;
+    }
+  };
 
-  const stats = [
-    { name: 'Total Users', value: mockUsersCount.toString(), icon: Users, color: 'text-blue-500', bg: 'bg-blue-100' },
-    { name: 'Total Listings', value: vehicles.length.toString(), icon: CarFront, color: 'text-emerald-500', bg: 'bg-emerald-100' },
-    { name: 'Active Bookings', value: activeBookings.toString(), icon: CalendarCheck, color: 'text-purple-500', bg: 'bg-purple-100' },
-    { name: 'Total Revenue', value: `$${totalRevenue}`, icon: DollarSign, color: 'text-amber-500', bg: 'bg-amber-100' },
+  useEffect(() => {
+    const fetchAllStats = async () => {
+      setLoading(true);
+      try {
+        const [statsRes, revenueRes, vehiclesRes] = await Promise.all([
+          api.stats.getAdminStats(),
+          api.stats.getAdminRevenueOverTime(),
+          api.stats.getAdminVehiclesByType()
+        ]);
+
+        setStats(statsRes);
+
+        // Map revenue over time
+        const mappedRevenue = (revenueRes || []).map((r: RevenueOverTime) => ({
+          name: formatMonthName(r.month),
+          revenue: Number(r.revenue)
+        }));
+        
+        // If empty, provide a default layout
+        if (mappedRevenue.length === 0) {
+          setRevenueData([
+            { name: 'No Data', revenue: 0 }
+          ]);
+        } else {
+          setRevenueData(mappedRevenue);
+        }
+
+        // Map vehicles by type
+        const mappedCategories = (vehiclesRes || []).map((v: VehiclesByType) => ({
+          name: v.type === 'car' ? 'Cars' : v.type === 'motorcycle' ? 'Motorcycles' : v.type,
+          value: Number(v.count)
+        }));
+
+        setCategoryData(mappedCategories);
+      } catch (e) {
+        console.error('Failed to load admin stats:', e);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAllStats();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-96">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  const statItems = [
+    { 
+      name: 'Total Users', 
+      value: (stats?.total_users || 0).toString(), 
+      icon: Users, 
+      color: 'text-blue-500', 
+      bg: 'bg-blue-100' 
+    },
+    { 
+      name: 'Total Listings', 
+      value: (stats?.total_vehicles || 0).toString(), 
+      icon: CarFront, 
+      color: 'text-emerald-500', 
+      bg: 'bg-emerald-100' 
+    },
+    { 
+      name: 'Active Bookings', 
+      value: (stats?.active_bookings || 0).toString(), 
+      icon: CalendarCheck, 
+      color: 'text-purple-500', 
+      bg: 'bg-purple-100' 
+    },
+    { 
+      name: 'Total Revenue', 
+      value: `$${stats?.total_revenue || 0}`, 
+      icon: DollarSign, 
+      color: 'text-amber-500', 
+      bg: 'bg-amber-100' 
+    },
   ];
 
-  // Mock data for charts
-  const revenueData = [
-    { name: 'Jan', revenue: 4000 },
-    { name: 'Feb', revenue: 3000 },
-    { name: 'Mar', revenue: 2000 },
-    { name: 'Apr', revenue: 2780 },
-    { name: 'May', revenue: 1890 },
-    { name: 'Jun', revenue: totalRevenue },
-  ];
-
-  const carsCount = vehicles.filter(v => v.type === 'car').length;
-  const motorcyclesCount = vehicles.filter(v => v.type === 'motorcycle').length;
-
-  const categoryData = [
-    { name: 'Cars', value: carsCount },
-    { name: 'Motorcycles', value: motorcyclesCount },
-  ];
-
-  const COLORS = ['#0ea5e9', '#f59e0b'];
+  const COLORS = ['#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6'];
 
   return (
     <div>
@@ -46,7 +132,7 @@ const AdminHome: React.FC = () => {
       
       {/* Stats Grid */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-        {stats.map((item) => (
+        {statItems.map((item) => (
           <div key={item.name} className="bg-white overflow-hidden shadow-sm rounded-xl border border-slate-200">
             <div className="p-5">
               <div className="flex items-center">
@@ -93,27 +179,31 @@ const AdminHome: React.FC = () => {
         <div className="bg-white shadow-sm rounded-xl border border-slate-200 p-6">
           <h2 className="text-lg font-medium text-slate-900 mb-6">Listings by Category</h2>
           <div className="h-80 flex flex-col items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={categoryData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={80}
-                  outerRadius={120}
-                  fill="#8884d8"
-                  paddingAngle={5}
-                  dataKey="value"
-                  label={({ name, percent }) => `${name} ${((percent || 0) * 100).toFixed(0)}%`}
-                >
-                  {categoryData.map((_entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
+            {categoryData.length === 0 ? (
+              <div className="text-slate-500 text-sm">No vehicles found</div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={categoryData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={80}
+                    outerRadius={120}
+                    fill="#8884d8"
+                    paddingAngle={5}
+                    dataKey="value"
+                    label={({ name, percent }) => `${name} ${((percent || 0) * 100).toFixed(0)}%`}
+                  >
+                    {categoryData.map((_entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
       </div>
@@ -122,3 +212,4 @@ const AdminHome: React.FC = () => {
 };
 
 export default AdminHome;
+

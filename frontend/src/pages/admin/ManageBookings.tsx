@@ -1,52 +1,81 @@
-import React from 'react';
-import { useData } from '../../context/DataContext';
-import type { Booking } from '../../data/mockData';
+import React, { useState, useEffect } from 'react';
+import { api, type Booking } from '../../utils/api';
 import DataTable from '../../components/common/DataTable';
 import Badge from '../../components/common/Badge';
 
 const ManageBookings: React.FC = () => {
-  const { bookings, vehicles } = useData();
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchBookings = async () => {
+    setLoading(true);
+    try {
+      const data = await api.admin.bookings.getAll();
+      setBookings(data);
+    } catch (e) {
+      console.error('Failed to load admin bookings:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBookings();
+  }, []);
+
+  // Map to flat format for easy searching in DataTable
+  const displayData = bookings.map(booking => ({
+    ...booking,
+    vehicleName: booking.vehicle ? `${booking.vehicle.brand} ${booking.vehicle.model}` : 'Unknown',
+    renterName: booking.renter ? booking.renter.name : `User #${booking.renterId}`
+  }));
 
   const columns = [
     {
       key: 'id',
       header: 'Booking ID',
       sortable: true,
-      render: (booking: Booking) => <span className="text-slate-500 font-mono text-xs">{booking.id}</span>
+      render: (booking: any) => <span className="text-slate-500 font-mono text-xs">{booking.id}</span>
     },
     {
-      key: 'vehicleId',
+      key: 'vehicleName',
       header: 'Vehicle',
-      render: (booking: Booking) => {
-        const vehicle = vehicles.find(v => v.id === booking.vehicleId);
-        return vehicle ? <span className="font-medium text-slate-900">{vehicle.brand} {vehicle.model}</span> : <span className="text-slate-400">Unknown</span>;
-      }
+      sortable: true,
+      render: (booking: any) => (
+        <span className="font-medium text-slate-900">{booking.vehicleName}</span>
+      )
     },
     {
-      key: 'renterId',
-      header: 'Renter ID',
-      render: (booking: Booking) => <span className="text-slate-500 font-mono text-xs">{booking.renterId}</span>
+      key: 'renterName',
+      header: 'Renter',
+      sortable: true,
+      render: (booking: any) => (
+        <div>
+          <div className="font-medium text-slate-900">{booking.renterName}</div>
+          <div className="text-xs text-slate-500">{booking.renter?.email || ''}</div>
+        </div>
+      )
     },
     {
       key: 'dates',
       header: 'Dates',
-      render: (booking: Booking) => <span className="text-slate-600">{booking.startDate} to {booking.endDate}</span>
+      render: (booking: any) => <span className="text-slate-600">{booking.startDate} to {booking.endDate}</span>
     },
     {
       key: 'totalPrice',
       header: 'Amount',
       sortable: true,
-      render: (booking: Booking) => <span className="font-semibold text-slate-900">${booking.totalPrice}</span>
+      render: (booking: any) => <span className="font-semibold text-slate-900">${booking.totalPrice}</span>
     },
     {
       key: 'status',
       header: 'Status',
       sortable: true,
-      render: (booking: Booking) => (
+      render: (booking: any) => (
         <Badge variant={
-          booking.status === 'completed' ? 'success' : 
-          booking.status === 'upcoming' ? 'info' : 
-          booking.status === 'active' ? 'warning' : 'danger'
+          booking.status === 'pending' ? 'info' : 
+          booking.status === 'approved' || booking.status === 'active' ? 'success' :
+          booking.status === 'cancelled' || booking.status === 'rejected' ? 'danger' : 'default'
         } className="capitalize">
           {booking.status}
         </Badge>
@@ -60,14 +89,21 @@ const ManageBookings: React.FC = () => {
         <h1 className="text-2xl font-bold text-slate-900">Manage Bookings</h1>
       </div>
       
-      <DataTable 
-        data={bookings}
-        columns={columns}
-        searchPlaceholder="Search by ID..."
-        searchKeys={['id', 'renterId', 'ownerId']}
-      />
+      {loading ? (
+        <div className="flex justify-center items-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        </div>
+      ) : (
+        <DataTable 
+          data={displayData}
+          columns={columns}
+          searchPlaceholder="Search by ID, vehicle, or renter..."
+          searchKeys={['id', 'vehicleName', 'renterName']}
+        />
+      )}
     </div>
   );
 };
 
 export default ManageBookings;
+

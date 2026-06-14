@@ -11,6 +11,7 @@ class VehicleResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'user_id' => $this->user_id,
             'title' => $this->title,
             'type' => $this->type,
             'brand' => $this->brand,
@@ -18,6 +19,10 @@ class VehicleResource extends JsonResource
             'year' => $this->year,
             'price_per_day' => (float) $this->price_per_day,
             'location' => $this->location,
+            'description' => $this->description,
+            'transmission' => $this->transmission,
+            'fuel_type' => $this->fuel_type,
+            'seats' => $this->seats,
             'status' => $this->status,
             'is_available' => (bool) $this->is_available,
             'images' => VehicleImageResource::collection($this->whenLoaded('images')),

@@ -27,10 +27,12 @@ import Profile from './pages/dashboard/Profile';
 import Messages from './pages/dashboard/Messages';
 
 // Admin Dashboard Pages (to be created)
+import AdminUsers from './pages/admin/ManageUsers'; // Assume this exists
 import AdminHome from './pages/admin/AdminHome';
 import ManageUsers from './pages/admin/ManageUsers';
 import ManageListings from './pages/admin/ManageListings';
 import ManageBookings from './pages/admin/ManageBookings';
+import AdminContacts from './pages/admin/AdminContacts';
 
 // Protected Route Component
 const ProtectedRoute = ({ children, requireAdmin = false }: { children: React.ReactNode, requireAdmin?: boolean }) => {
@@ -85,6 +87,7 @@ function App() {
           <Route path="users" element={<ManageUsers />} />
           <Route path="listings" element={<ManageListings />} />
           <Route path="bookings" element={<ManageBookings />} />
+          <Route path="contacts" element={<AdminContacts />} />
         </Route>
 
         {/* 404 Route */}

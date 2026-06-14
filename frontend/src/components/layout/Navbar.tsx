@@ -1,17 +1,32 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Car, Menu, X, LogOut, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
     navigate('/');
   };
+
+  const isBrowseActive = location.pathname.startsWith('/browse') || location.pathname.startsWith('/vehicles');
+  const isAboutActive = location.pathname.startsWith('/about');
+  const isContactActive = location.pathname.startsWith('/contact');
+
+  const getDesktopClass = (isActive: boolean) => 
+    isActive
+      ? "border-brand text-slate-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
+      : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium";
+
+  const getMobileClass = (isActive: boolean) => 
+    isActive
+      ? "block pl-3 pr-4 py-2 border-l-4 border-brand bg-brand-50 text-base font-semibold text-brand-700"
+      : "block pl-3 pr-4 py-2 border-l-4 border-transparent text-base font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-800";
 
   return (
     <nav className="bg-white border-b border-slate-200 sticky top-0 z-50">
@@ -23,13 +38,13 @@ const Navbar: React.FC = () => {
               <span className="ml-2 text-xl font-bold text-slate-900 tracking-tight">RideShare</span>
             </Link>
             <div className="hidden md:ml-6 md:flex md:space-x-8">
-              <Link to="/browse" className="border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+              <Link to="/browse" className={getDesktopClass(isBrowseActive)}>
                 Browse Vehicles
               </Link>
-              <Link to="/about" className="border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+              <Link to="/about" className={getDesktopClass(isAboutActive)}>
                 About Us
               </Link>
-              <Link to="/contact" className="border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+              <Link to="/contact" className={getDesktopClass(isContactActive)}>
                 Contact
               </Link>
             </div>
@@ -91,9 +106,9 @@ const Navbar: React.FC = () => {
       {isMenuOpen && (
         <div className="md:hidden border-t border-slate-200">
           <div className="pt-2 pb-3 space-y-1">
-            <Link to="/browse" className="block pl-3 pr-4 py-2 border-l-4 border-transparent text-base font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-800">Browse Vehicles</Link>
-            <Link to="/about" className="block pl-3 pr-4 py-2 border-l-4 border-transparent text-base font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-800">About Us</Link>
-            <Link to="/contact" className="block pl-3 pr-4 py-2 border-l-4 border-transparent text-base font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-800">Contact</Link>
+            <Link to="/browse" className={getMobileClass(isBrowseActive)}>Browse Vehicles</Link>
+            <Link to="/about" className={getMobileClass(isAboutActive)}>About Us</Link>
+            <Link to="/contact" className={getMobileClass(isContactActive)}>Contact</Link>
           </div>
           <div className="pt-4 pb-3 border-t border-slate-200">
             {user ? (

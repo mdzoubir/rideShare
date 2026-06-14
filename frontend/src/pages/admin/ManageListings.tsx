@@ -1,24 +1,63 @@
-import React from 'react';
-import { useData } from '../../context/DataContext';
-import type { Vehicle } from '../../data/mockData';
+import React, { useState, useEffect } from 'react';
+import { api, type Vehicle } from '../../utils/api';
 import DataTable from '../../components/common/DataTable';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
+import toast from 'react-hot-toast';
 
 const ManageListings: React.FC = () => {
-  const { vehicles, updateVehicle, deleteVehicle } = useData();
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleApprove = (id: string) => {
-    updateVehicle(id, { status: 'active' });
+  const fetchListings = async () => {
+    setLoading(true);
+    try {
+      const data = await api.admin.vehicles.getAll();
+      setVehicles(data);
+    } catch (e) {
+      console.error('Failed to load admin listings:', e);
+      toast.error('Failed to load listings');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleReject = (id: string) => {
-    updateVehicle(id, { status: 'rejected' });
+  useEffect(() => {
+    fetchListings();
+  }, []);
+
+  const handleApprove = async (id: string) => {
+    try {
+      const updated = await api.admin.vehicles.approve(id);
+      setVehicles(prev => prev.map(v => v.id === id ? updated : v));
+      toast.success('Listing approved successfully');
+    } catch (e) {
+      console.error('Failed to approve listing:', e);
+      toast.error('Could not approve listing');
+    }
   };
 
-  const handleDelete = (id: string) => {
+  const handleReject = async (id: string) => {
+    try {
+      const updated = await api.admin.vehicles.reject(id);
+      setVehicles(prev => prev.map(v => v.id === id ? updated : v));
+      toast.success('Listing rejected successfully');
+    } catch (e) {
+      console.error('Failed to reject listing:', e);
+      toast.error('Could not reject listing');
+    }
+  };
+
+  const handleDelete = async (id: string) => {
     if (confirm('Are you sure you want to delete this listing?')) {
-      deleteVehicle(id);
+      try {
+        await api.admin.vehicles.delete(id);
+        setVehicles(prev => prev.filter(v => v.id !== id));
+        toast.success('Listing deleted successfully');
+      } catch (e) {
+        console.error('Failed to delete listing:', e);
+        toast.error('Could not delete listing. Make sure it has no active bookings.');
+      }
     }
   };
 
@@ -91,15 +130,22 @@ const ManageListings: React.FC = () => {
         <h1 className="text-2xl font-bold text-slate-900">Manage Listings</h1>
       </div>
       
-      <DataTable 
-        data={vehicles}
-        columns={columns}
-        searchPlaceholder="Search vehicles by brand or model..."
-        searchKeys={['brand', 'model']}
-        actions={renderActions}
-      />
+      {loading ? (
+        <div className="flex justify-center items-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        </div>
+      ) : (
+        <DataTable 
+          data={vehicles}
+          columns={columns}
+          searchPlaceholder="Search vehicles by brand or model..."
+          searchKeys={['brand', 'model']}
+          actions={renderActions}
+        />
+      )}
     </div>
   );
 };
 
 export default ManageListings;
+

@@ -29,6 +29,9 @@ class VehicleImage extends Model
 
     public function getUrlAttribute()
     {
+        if (filter_var($this->path, FILTER_VALIDATE_URL)) {
+            return $this->path;
+        }
         return asset('storage/' . $this->path);
     }
 }

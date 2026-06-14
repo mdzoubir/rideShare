@@ -7,6 +7,7 @@ export interface User {
   avatar: string;
   role: Role;
   joinedDate: string;
+  phone?: string;
 }
 
 export interface Vehicle {
@@ -37,6 +38,8 @@ export interface Booking {
   endDate: string;
   totalPrice: number;
   status: 'upcoming' | 'active' | 'completed' | 'cancelled';
+  vehicle?: Vehicle;
+  renter?: User;
 }
 
 export interface Review {

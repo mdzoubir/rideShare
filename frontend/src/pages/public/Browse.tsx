@@ -1,42 +1,52 @@
-import React, { useState, useMemo } from 'react';
-import { useData } from '../../context/DataContext';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { api } from '../../utils/api';
 import VehicleCard from '../../components/vehicle/VehicleCard';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import { Filter, Search, X } from 'lucide-react';
 
 const Browse: React.FC = () => {
-  const { vehicles } = useData();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [typeFilter, setTypeFilter] = useState<'all' | 'car' | 'motorcycle'>('all');
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 500]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [vehicles, setVehicles] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  
+  // Local state for filters (initialized from URL)
+  const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
+  const [typeFilter, setTypeFilter] = useState<string>(searchParams.get('type') || 'all');
+  const [minPrice, setMinPrice] = useState<number>(Number(searchParams.get('min_price')) || 0);
+  const [maxPrice, setMaxPrice] = useState<number>(Number(searchParams.get('max_price')) || 1000);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
-  const activeVehicles = vehicles.filter(v => v.status === 'active');
-
-  const filteredVehicles = useMemo(() => {
-    return activeVehicles.filter(v => {
-      // Type filter
-      if (typeFilter !== 'all' && v.type !== typeFilter) return false;
+  const fetchFilteredVehicles = async () => {
+    setLoading(true);
+    try {
+      const filters: any = {};
+      if (searchTerm) filters.brand = searchTerm; // backend uses brand like search
+      if (typeFilter !== 'all') filters.type = typeFilter;
+      if (minPrice > 0) filters.min_price = minPrice;
+      if (maxPrice < 1000) filters.max_price = maxPrice;
       
-      // Search term filter (brand, model, location)
-      if (searchTerm) {
-        const searchLower = searchTerm.toLowerCase();
-        if (
-          !v.brand.toLowerCase().includes(searchLower) && 
-          !v.model.toLowerCase().includes(searchLower) && 
-          !v.location.toLowerCase().includes(searchLower)
-        ) {
-          return false;
-        }
-      }
+      const data = await api.vehicles.getAll(filters);
+      setVehicles(data);
+    } catch (e) {
+      console.error('Failed to fetch filtered vehicles:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-      // Price filter
-      if (v.pricePerDay < priceRange[0] || v.pricePerDay > priceRange[1]) return false;
+  useEffect(() => {
+    fetchFilteredVehicles();
+  }, [searchTerm, typeFilter, minPrice, maxPrice]);
 
-      return true;
-    });
-  }, [activeVehicles, typeFilter, searchTerm, priceRange]);
+  const handleReset = () => {
+    setSearchTerm('');
+    setTypeFilter('all');
+    setMinPrice(0);
+    setMaxPrice(1000);
+    setSearchParams({});
+  };
 
   return (
     <div className="bg-slate-50 min-h-screen pt-8 pb-20">
@@ -49,7 +59,7 @@ const Browse: React.FC = () => {
           <div className="flex gap-4">
             <div className="flex-1 max-w-xl">
               <Input
-                placeholder="Search by brand, model, or city..."
+                placeholder="Search by brand..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 leftIcon={<Search className="h-5 w-5" />}
@@ -127,8 +137,8 @@ const Browse: React.FC = () => {
                     <input 
                       type="number" 
                       className="w-full border-slate-300 rounded-md text-sm focus:ring-brand focus:border-brand"
-                      value={priceRange[0]}
-                      onChange={(e) => setPriceRange([Number(e.target.value), priceRange[1]])}
+                      value={minPrice}
+                      onChange={(e) => setMinPrice(Number(e.target.value))}
                       min={0}
                     />
                   </div>
@@ -137,8 +147,8 @@ const Browse: React.FC = () => {
                     <input 
                       type="number" 
                       className="w-full border-slate-300 rounded-md text-sm focus:ring-brand focus:border-brand"
-                      value={priceRange[1]}
-                      onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value)])}
+                      value={maxPrice}
+                      onChange={(e) => setMaxPrice(Number(e.target.value))}
                       min={0}
                     />
                   </div>
@@ -148,11 +158,7 @@ const Browse: React.FC = () => {
               <Button 
                 variant="outline" 
                 className="w-full"
-                onClick={() => {
-                  setTypeFilter('all');
-                  setSearchTerm('');
-                  setPriceRange([0, 500]);
-                }}
+                onClick={handleReset}
               >
                 Reset Filters
               </Button>
@@ -163,12 +169,20 @@ const Browse: React.FC = () => {
           {/* Results Grid */}
           <div className="flex-1">
             <div className="mb-4 text-sm text-slate-500">
-              Showing <span className="font-semibold text-slate-900">{filteredVehicles.length}</span> vehicles
+              {loading ? 'Searching...' : (
+                <>Showing <span className="font-semibold text-slate-900">{vehicles.length}</span> vehicles</>
+              )}
             </div>
 
-            {filteredVehicles.length > 0 ? (
+            {loading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredVehicles.map(vehicle => (
+                {[1, 2, 3, 4, 5, 6].map(i => (
+                  <div key={i} className="bg-white rounded-xl h-80 animate-pulse border border-slate-200"></div>
+                ))}
+              </div>
+            ) : vehicles.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {vehicles.map(vehicle => (
                   <VehicleCard key={vehicle.id} vehicle={vehicle} />
                 ))}
               </div>
@@ -181,11 +195,7 @@ const Browse: React.FC = () => {
                 <p className="text-slate-500 max-w-md mx-auto mb-6">
                   We couldn't find any vehicles matching your current filters. Try adjusting your search criteria.
                 </p>
-                <Button onClick={() => {
-                  setTypeFilter('all');
-                  setSearchTerm('');
-                  setPriceRange([0, 500]);
-                }}>
+                <Button onClick={handleReset}>
                   Clear all filters
                 </Button>
               </div>

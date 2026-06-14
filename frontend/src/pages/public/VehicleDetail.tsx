@@ -1,9 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
+import { api } from '../../utils/api';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
+import toast from 'react-hot-toast';
 import { 
   Star, MapPin, Users, Fuel, Gauge, Calendar as CalendarIcon,
   Shield, Check, ArrowLeft, Heart
@@ -13,24 +15,33 @@ import { differenceInDays, parseISO, isValid } from 'date-fns';
 const VehicleDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { vehicles, reviews, addBooking } = useData();
+  const { reviews, addBooking } = useData();
   const { user } = useAuth();
   
+  const [vehicle, setVehicle] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isWishlisted, setIsWishlisted] = useState(false);
 
-  const vehicle = useMemo(() => vehicles.find(v => v.id === id), [vehicles, id]);
+  useEffect(() => {
+    const fetchVehicle = async () => {
+      if (!id) return;
+      setLoading(true);
+      try {
+        const data = await api.vehicles.getById(id);
+        setVehicle(data);
+      } catch (e) {
+        console.error('Failed to fetch vehicle:', e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchVehicle();
+  }, [id]);
+
   const vehicleReviews = useMemo(() => reviews.filter(r => r.vehicleId === id), [reviews, id]);
-
-  if (!vehicle) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center">
-        <h2 className="text-2xl font-bold text-slate-800 mb-4">Vehicle not found</h2>
-        <Button onClick={() => navigate('/browse')}>Back to Browse</Button>
-      </div>
-    );
-  }
 
   const days = useMemo(() => {
     if (!startDate || !endDate) return 0;
@@ -40,6 +51,37 @@ const VehicleDetail: React.FC = () => {
     const diff = differenceInDays(end, start);
     return diff > 0 ? diff : 0;
   }, [startDate, endDate]);
+
+  useEffect(() => {
+    const checkWishlist = async () => {
+      if (!user) return;
+      try {
+        const wishlist = await api.wishlist.get();
+        const found = wishlist.some((v: any) => v.id === id);
+        setIsWishlisted(found);
+      } catch (e) {
+        console.error('Failed to check wishlist status:', e);
+      }
+    };
+    checkWishlist();
+  }, [id, user]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
+      </div>
+    );
+  }
+
+  if (!vehicle) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center">
+        <h2 className="text-2xl font-bold text-slate-800 mb-4">Vehicle not found</h2>
+        <Button onClick={() => navigate('/browse')}>Back to Browse</Button>
+      </div>
+    );
+  }
 
   const totalPrice = days * vehicle.pricePerDay;
 
@@ -51,24 +93,41 @@ const VehicleDetail: React.FC = () => {
     }
     
     if (days <= 0) return;
-
+ 
     setIsSubmitting(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    addBooking({
-      id: `b${Date.now()}`,
-      vehicleId: vehicle.id,
-      renterId: user.id,
-      ownerId: vehicle.ownerId,
-      startDate,
-      endDate,
-      totalPrice,
-      status: 'upcoming'
-    });
-    
-    setIsSubmitting(false);
-    navigate('/dashboard/bookings');
+    try {
+      await addBooking({
+        vehicleId: vehicle.id,
+        startDate,
+        endDate,
+        totalPrice
+      });
+      toast.success('Booking request sent successfully!');
+      navigate('/dashboard/bookings');
+    } catch (err: any) {
+      console.error('Failed to create booking:', err);
+      toast.error(err.message || 'Failed to create booking.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleWishlistToggle = async () => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    try {
+      if (isWishlisted) {
+        await api.wishlist.remove(vehicle.id);
+        setIsWishlisted(false);
+      } else {
+        await api.wishlist.add(vehicle.id);
+        setIsWishlisted(true);
+      }
+    } catch (e) {
+      console.error('Failed to toggle wishlist:', e);
+    }
   };
 
   return (
@@ -110,8 +169,15 @@ const VehicleDetail: React.FC = () => {
                     {vehicle.brand} {vehicle.model} <span className="text-slate-500 font-medium">{vehicle.year}</span>
                   </h1>
                 </div>
-                <button className="p-3 bg-slate-100 text-slate-500 hover:text-red-500 rounded-full transition-colors">
-                  <Heart className="h-6 w-6" />
+                <button 
+                  onClick={handleWishlistToggle}
+                  className={`p-3 rounded-full transition-colors ${
+                    isWishlisted 
+                      ? 'bg-red-50 text-red-500 hover:bg-red-100' 
+                      : 'bg-slate-100 text-slate-500 hover:text-red-500'
+                  }`}
+                >
+                  <Heart className="h-6 w-6" fill={isWishlisted ? '#ef4444' : 'none'} />
                 </button>
               </div>
 
@@ -156,7 +222,7 @@ const VehicleDetail: React.FC = () => {
               <div>
                 <h2 className="text-xl font-bold text-slate-900 mb-4">Features</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {vehicle.features.map((feature, idx) => (
+                  {vehicle.features.map((feature: string, idx: number) => (
                     <div key={idx} className="flex items-center text-slate-700">
                       <Check className="h-5 w-5 text-emerald-500 mr-3 flex-shrink-0" />
                       {feature}

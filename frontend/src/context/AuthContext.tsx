@@ -1,10 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { mockUsers, type User } from '../data/mockData';
+import { api, getToken, clearToken, type User } from '../utils/api';
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string) => Promise<void>;
-  logout: () => void;
+  login: (email: string, password?: string) => Promise<any>;
+  register: (name: string, email: string, password?: string) => Promise<any>;
+  logout: () => Promise<void>;
+  updateProfile: (data: any) => Promise<void>;
+  changePassword: (data: any) => Promise<void>;
   isLoading: boolean;
 }
 
@@ -15,39 +18,89 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Load from local storage on mount
-    const storedUserId = localStorage.getItem('rideshare_user_id');
-    if (storedUserId) {
-      const foundUser = mockUsers.find(u => u.id === storedUserId);
-      if (foundUser) {
-        setUser(foundUser);
+    const fetchMe = async () => {
+      const token = getToken();
+      if (token) {
+        try {
+          const loggedInUser = await api.auth.me();
+          setUser(loggedInUser);
+        } catch (e) {
+          console.error('Failed to load user with stored token:', e);
+          clearToken();
+        }
       }
-    }
-    setIsLoading(false);
+      setIsLoading(false);
+    };
+
+    fetchMe();
   }, []);
 
-  const login = async (email: string) => {
+  const login = async (email: string, password?: string) => {
     setIsLoading(true);
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 800));
-    const foundUser = mockUsers.find(u => u.email === email);
-    if (foundUser) {
-      setUser(foundUser);
-      localStorage.setItem('rideshare_user_id', foundUser.id);
+    try {
+      const res = await api.auth.login({ email, password: password || 'password' });
+      setUser(res.user);
+      return res.user;
+    } catch (e) {
       setIsLoading(false);
-    } else {
+      throw e;
+    } finally {
       setIsLoading(false);
-      throw new Error('User not found');
     }
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('rideshare_user_id');
+  const register = async (name: string, email: string, password?: string) => {
+    setIsLoading(true);
+    try {
+      const res = await api.auth.register({
+        name,
+        email,
+        password: password || 'password',
+        phone: '',
+        password_confirmation: password || 'password'
+      });
+      setUser(res.user);
+      return res.user;
+    } catch (e) {
+      setIsLoading(false);
+      throw e;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    setIsLoading(true);
+    try {
+      await api.auth.logout();
+    } catch (e) {
+      console.error('Logout failed on server:', e);
+    } finally {
+      setUser(null);
+      clearToken();
+      setIsLoading(false);
+    }
+  };
+
+  const updateProfile = async (data: any) => {
+    const updatedUser = await api.auth.updateProfile(data);
+    setUser(updatedUser);
+  };
+
+  const changePassword = async (data: any) => {
+    await api.auth.changePassword(data);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isLoading }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      login, 
+      register, 
+      logout, 
+      updateProfile, 
+      changePassword, 
+      isLoading 
+    }}>
       {children}
     </AuthContext.Provider>
   );

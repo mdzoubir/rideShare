@@ -1,28 +1,41 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { Link } from 'react-router-dom';
 import { CarFront, CalendarCheck, CreditCard, Bell } from 'lucide-react';
+import { api } from '../../utils/api';
 
 const DashboardHome: React.FC = () => {
   const { user } = useAuth();
-  const { vehicles, bookings } = useData();
+  const { bookings } = useData();
+  const [userStats, setUserStats] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      if (!user) return;
+      try {
+        const data = await api.stats.getUserStats();
+        setUserStats(data);
+      } catch (e) {
+        console.error('Failed to fetch user stats', e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchStats();
+  }, [user]);
 
   if (!user) return null;
 
-  const myListings = vehicles.filter(v => v.ownerId === user.id);
   const myBookings = bookings.filter(b => b.renterId === user.id);
-  const activeBookings = myBookings.filter(b => b.status === 'upcoming' || b.status === 'active');
-  
-  // Calculate mock earnings (from bookings where user is the owner)
-  const incomingBookings = bookings.filter(b => b.ownerId === user.id);
-  const totalEarnings = incomingBookings.reduce((sum, b) => sum + b.totalPrice, 0);
+  const activeBookings = myBookings.filter(b => b.status === 'pending' || b.status === 'approved' || b.status === 'active');
 
   const stats = [
-    { name: 'Active Bookings', value: activeBookings.length.toString(), icon: CalendarCheck, color: 'text-blue-500', bg: 'bg-blue-100' },
-    { name: 'My Listings', value: myListings.length.toString(), icon: CarFront, color: 'text-emerald-500', bg: 'bg-emerald-100' },
-    { name: 'Total Earnings', value: `$${totalEarnings}`, icon: CreditCard, color: 'text-amber-500', bg: 'bg-amber-100' },
-    { name: 'Unread Messages', value: '3', icon: Bell, color: 'text-purple-500', bg: 'bg-purple-100' },
+    { name: 'Active Bookings', value: userStats?.active_bookings?.toString() || '0', icon: CalendarCheck, color: 'text-blue-500', bg: 'bg-blue-100' },
+    { name: 'My Listings', value: userStats?.total_listings?.toString() || '0', icon: CarFront, color: 'text-emerald-500', bg: 'bg-emerald-100' },
+    { name: 'Total Earnings', value: `$${userStats?.total_earnings || 0}`, icon: CreditCard, color: 'text-amber-500', bg: 'bg-amber-100' },
+    { name: 'Unread Messages', value: userStats?.unread_messages?.toString() || '0', icon: Bell, color: 'text-purple-500', bg: 'bg-purple-100' },
   ];
 
   return (
@@ -44,7 +57,11 @@ const DashboardHome: React.FC = () => {
                   <dl>
                     <dt className="text-sm font-medium text-slate-500 truncate">{item.name}</dt>
                     <dd>
-                      <div className="text-lg font-bold text-slate-900">{item.value}</div>
+                      {loading ? (
+                        <div className="h-6 w-16 bg-slate-200 animate-pulse rounded mt-1"></div>
+                      ) : (
+                        <div className="text-lg font-bold text-slate-900">{item.value}</div>
+                      )}
                     </dd>
                   </dl>
                 </div>
@@ -65,20 +82,22 @@ const DashboardHome: React.FC = () => {
             {activeBookings.length > 0 ? (
               <ul className="divide-y divide-slate-100 -mt-6">
                 {activeBookings.slice(0, 3).map(booking => {
-                  const vehicle = vehicles.find(v => v.id === booking.vehicleId);
+                  const vehicle = booking.vehicle;
                   return (
                     <li key={booking.id} className="py-6 flex">
-                      <div className="h-16 w-24 flex-shrink-0 overflow-hidden rounded-md border border-slate-200">
-                        <img
-                          src={vehicle?.images[0]}
-                          alt={vehicle?.brand}
-                          className="h-full w-full object-cover object-center"
-                        />
+                      <div className="h-16 w-24 flex-shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+                        {vehicle && (
+                          <img
+                            src={vehicle.images[0]}
+                            alt={vehicle.brand}
+                            className="h-full w-full object-cover object-center"
+                          />
+                        )}
                       </div>
                       <div className="ml-4 flex flex-1 flex-col justify-center">
                         <div>
                           <div className="flex justify-between text-base font-medium text-slate-900">
-                            <h3>{vehicle?.brand} {vehicle?.model}</h3>
+                            <h3>{vehicle ? `${vehicle.brand} ${vehicle.model}` : 'Vehicle'}</h3>
                             <p className="ml-4">${booking.totalPrice}</p>
                           </div>
                           <p className="mt-1 text-sm text-slate-500">
