@@ -97,7 +97,7 @@ const Register: React.FC = () => {
                 className="h-4 w-4 text-brand focus:ring-brand border-slate-300 rounded"
               />
               <label htmlFor="terms" className="ml-2 block text-sm text-slate-900">
-                I agree to the <a href="#" className="text-brand hover:text-brand-dark">Terms</a> and <a href="#" className="text-brand hover:text-brand-dark">Privacy Policy</a>
+                I agree to the <Link to="/terms" className="text-brand hover:text-brand-dark">Terms</Link> and <Link to="/privacy" className="text-brand hover:text-brand-dark">Privacy Policy</Link>
               </label>
             </div>
 

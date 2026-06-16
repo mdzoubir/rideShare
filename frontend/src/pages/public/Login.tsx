@@ -95,9 +95,9 @@ const Login: React.FC = () => {
               </div>
 
               <div className="text-sm">
-                <a href="#" className="font-medium text-brand hover:text-brand-dark">
+                <Link to="/forgot-password" title="Forgot password" className="font-medium text-brand hover:text-brand-dark">
                   Forgot password?
-                </a>
+                </Link>
               </div>
             </div>
 

@@ -15,6 +15,9 @@ import About from './pages/public/About';
 import Contact from './pages/public/Contact';
 import Login from './pages/public/Login';
 import Register from './pages/public/Register';
+import ForgotPassword from './pages/public/ForgotPassword';
+import Terms from './pages/public/Terms';
+import Privacy from './pages/public/Privacy';
 import NotFound from './pages/public/NotFound';
 
 // User Dashboard Pages (to be created)
@@ -67,6 +70,9 @@ function App() {
           <Route path="contact" element={<Contact />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
+          <Route path="forgot-password" element={<ForgotPassword />} />
+          <Route path="terms" element={<Terms />} />
+          <Route path="privacy" element={<Privacy />} />
         </Route>
 
         {/* User Dashboard Routes */}

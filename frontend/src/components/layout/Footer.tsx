@@ -16,13 +16,13 @@ const Footer: React.FC = () => {
               The premier peer-to-peer car and motorcycle rental marketplace. Rent the perfect vehicle or share your own to earn extra money.
             </p>
             <div className="flex space-x-4">
-              <a href="#" className="text-slate-400 hover:text-white transition-colors text-sm">
+              <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-white transition-colors text-sm">
                 Facebook
               </a>
-              <a href="#" className="text-slate-400 hover:text-white transition-colors text-sm">
+              <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-white transition-colors text-sm">
                 Twitter
               </a>
-              <a href="#" className="text-slate-400 hover:text-white transition-colors text-sm">
+              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-white transition-colors text-sm">
                 Instagram
               </a>
             </div>

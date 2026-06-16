@@ -14,7 +14,7 @@ const Navbar: React.FC = () => {
     navigate('/');
   };
 
-  const isBrowseActive = location.pathname.startsWith('/browse') || location.pathname.startsWith('/vehicles');
+  const isBrowseActive = location.pathname.startsWith('/browse') || location.pathname.startsWith('/vehicle');
   const isAboutActive = location.pathname.startsWith('/about');
   const isContactActive = location.pathname.startsWith('/contact');
 

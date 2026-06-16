@@ -193,13 +193,13 @@ const Contact: React.FC = () => {
             <div className="relative z-10">
               <h4 className="font-semibold text-lg mb-4">Follow Us</h4>
               <div className="flex space-x-4">
-                <a href="#" className="bg-white/10 px-4 py-2 rounded-full hover:bg-brand transition-colors text-sm font-medium">
+                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="bg-white/10 px-4 py-2 rounded-full hover:bg-brand transition-colors text-sm font-medium">
                   Facebook
                 </a>
-                <a href="#" className="bg-white/10 px-4 py-2 rounded-full hover:bg-brand transition-colors text-sm font-medium">
+                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="bg-white/10 px-4 py-2 rounded-full hover:bg-brand transition-colors text-sm font-medium">
                   Twitter
                 </a>
-                <a href="#" className="bg-white/10 px-4 py-2 rounded-full hover:bg-brand transition-colors text-sm font-medium">
+                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="bg-white/10 px-4 py-2 rounded-full hover:bg-brand transition-colors text-sm font-medium">
                   Instagram
                 </a>
               </div>
